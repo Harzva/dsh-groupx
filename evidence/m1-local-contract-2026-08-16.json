@@ -18,8 +18,8 @@
     "package": {
       "status": "passed",
       "file": "artifacts/harness-flow-dsh-groupx-0.1.0-alpha.0.tgz",
-      "bytes": 9932,
-      "sha256": "7eb863dd2c81950c5826115f0deaf829f4ae393e2e441a531c2b62031d637b8d",
+      "bytes": 9933,
+      "sha256": "41b5b438b11328f6d44fa66140e39db3cbd43a7fe91146acad7df3760d52fce2",
       "containsVendorReference": false
     }
   },
@@ -36,4 +36,3 @@
   },
   "result": "passed-with-real-groupx-e2e-open"
 }
-
