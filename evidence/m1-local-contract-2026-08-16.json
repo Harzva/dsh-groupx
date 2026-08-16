@@ -1,0 +1,39 @@
+{
+  "date": "2026-08-16",
+  "subject": "dsh-groupx M1 local protocol and DSH offline safety slice",
+  "upstream": {
+    "repository": "https://github.com/susyimes/GroupX",
+    "commit": "a6e485f0e3ace6f59324db5fb06f032e3e199b87",
+    "packageVersion": "0.1.13",
+    "licenseDeclared": false,
+    "referencePublished": false
+  },
+  "checks": {
+    "unitAndContractTests": { "status": "passed", "count": 6 },
+    "fixtureHttpRead": { "status": "passed", "protocol": "groupx.runtime/1" },
+    "fixtureHttpWrite": { "status": "passed", "http": 202, "senderSpoofingRejected": true },
+    "loopbackOnly": { "status": "passed", "lanAndPublicOriginsRejected": true },
+    "privateFieldProjection": { "status": "passed", "cwdReturned": false, "runtimeKeyReturned": false },
+    "dshOfflineSafety": { "status": "passed", "dshVersion": "0.1.0-rc.6", "webHttp": 200, "groupxBridgeHttp": 503, "clientModuleHttp": 200 },
+    "package": {
+      "status": "passed",
+      "file": "artifacts/harness-flow-dsh-groupx-0.1.0-alpha.0.tgz",
+      "bytes": 9932,
+      "sha256": "7eb863dd2c81950c5826115f0deaf829f4ae393e2e441a531c2b62031d637b8d",
+      "containsVendorReference": false
+    }
+  },
+  "environment": {
+    "node": "v25.2.0",
+    "groupxCommandInstalled": false,
+    "groupxRequiredNode": ">=24.14.1 <25"
+  },
+  "trustBoundary": {
+    "userDshProfileTouched": false,
+    "realAgentMessageSent": false,
+    "credentialsCaptured": false,
+    "groupxDatabaseOpened": false
+  },
+  "result": "passed-with-real-groupx-e2e-open"
+}
+

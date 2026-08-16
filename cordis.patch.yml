@@ -1,0 +1,7 @@
+- insert:
+    - id: dsh-groupx
+      name: '@harness-flow/dsh-groupx'
+      inject: [webServer]
+      config:
+        origin: !!js process.env.DSH_GROUPX_ORIGIN
+

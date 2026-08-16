@@ -1,0 +1,7 @@
+node_modules/
+lib/
+artifacts/
+vendor-reference/
+*.tgz
+*.log
+
