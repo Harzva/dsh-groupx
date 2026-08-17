@@ -1,51 +1,117 @@
-# dsh-groupx
+<h1 align="center">dsh-groupx</h1>
 
-`dsh-groupx` 是 DeepSeek Harness 的原生 GroupX 房间插件。它让用户在 DSH Web 的 `Settings → Plugins → GroupX` 中查看本地 Agent 名册、最近时间线，并把消息定向发送给一个或多个 GroupX Agent。
+<p align="center">
+  <strong>Bring a local GroupX multi-agent room into DeepSeek Harness.</strong><br />
+  在 DSH Web 内查看本地 Agent、共享时间线，并向一个或多个 GroupX Agent 显式发送消息。
+</p>
 
-## 边界
+<p align="center">
+  <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-f59e0b" />
+  <img alt="DSH 0.1.0-rc.6" src="https://img.shields.io/badge/DSH-0.1.0--rc.6-2563eb" />
+  <img alt="Tests: 6 passing" src="https://img.shields.io/badge/tests-6%20passing-16a34a" />
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7c3aed" /></a>
+</p>
 
-- DSH 是入口与宿主。
-- GroupX 是本地多 Agent Broker，继续拥有会话、SQLite、记忆和 CLI Adapter。
-- 插件只连接 literal loopback HTTP，默认 `http://127.0.0.1:4310`。
-- 插件不包含 GroupX 源码，不上传聊天，不接管 CLI 全局配置。
+> [!IMPORTANT]
+> This is an independent, unofficial DSH integration for GroupX. The protocol and DSH offline-safety slice is tested; live browser E2E with real GroupX agents remains open.
 
-## 当前纵切片
+## What works
 
-- 原生 DSH Settings tab。
-- GroupX health/bootstrap 读取。
-- Agent 名册、状态、最近语义事件与 active Turn 摘要。
-- 严格校验的多 Agent 消息发送。
-- 离线、超时、协议不兼容和写入失败状态。
+- Native DSH tab at `Settings → Plugins → GroupX`.
+- Loopback-only Host bridge to GroupX, defaulting to `http://127.0.0.1:4310`.
+- Agent roster, status, recent semantic events, and active Turn summaries.
+- Explicit single- or multi-Agent message routing through `to[]`.
+- Strict rejection of sender spoofing fields and non-loopback origins.
+- Safe DSH startup when GroupX is offline or incompatible.
 
-## 本地运行
+```mermaid
+flowchart LR
+    U["DSH Web user"] --> P["dsh-groupx plugin"]
+    P -->|"same-origin Host API"| H["DSH Host bridge"]
+    H -->|"loopback REST"| G["GroupX Broker"]
+    G --> C["Codex App Server"]
+    G --> K["Kimi / Grok / Hermes ACP"]
+    G --> A["Claude Code stream-json"]
+```
 
-GroupX 需要 Node `>=24.14.1 <25`，并至少配置一个可工作的本地 Agent CLI：
+DSH remains the host and UI. GroupX continues to own native Agent sessions, SQLite, memory, routing, and CLI adapters. The plugin does not bundle GroupX source, upload room data, or rewrite Agent CLI configuration.
+
+## Status
+
+| Gate | Result |
+|---|---|
+| Build and contract tests | 6/6 passed |
+| Real DSH `0.1.0-rc.6` isolated boot | Passed |
+| DSH Web / client module | HTTP 200 / HTTP 200 |
+| GroupX offline behavior | Expected HTTP 503; DSH remains available |
+| User DSH profile touched by verification | No |
+| Real GroupX `0.1.13` browser E2E | Open |
+| SSE resume, cancellation, restart, compaction | Planned |
+
+The machine-readable M1 result is stored in [`evidence/m1-local-contract-2026-08-16.json`](evidence/m1-local-contract-2026-08-16.json). See [`ROADMAP.md`](ROADMAP.md) for the remaining gates.
+
+## Quick start
+
+### 1. Start GroupX
+
+GroupX `0.1.13` requires Node.js `>=24.14.1 <25` and at least one configured local Agent CLI.
 
 ```powershell
-npm i -g @susyimes/groupx
+npm install --global @susyimes/groupx
 groupx start --no-open
 ```
 
-构建插件：
+### 2. Build and pack the DSH plugin
 
 ```powershell
-pnpm install
+git clone https://github.com/Harzva/dsh-groupx.git
+cd dsh-groupx
+pnpm install --frozen-lockfile
 pnpm check
 pnpm run pack:dsh
 ```
 
-把生成的 `.tgz` 安装到 DSH Web Profile：
+### 3. Install into the DSH Web profile
 
 ```powershell
 dsh plugin --profile web add ./artifacts/harness-flow-dsh-groupx-0.1.0-alpha.0.tgz
 dsh web
 ```
 
-如果 GroupX 使用其他 loopback 端口，在启动 DSH 前设置 `DSH_GROUPX_ORIGIN`，例如 `http://127.0.0.1:5000`。LAN、公网、路径、凭据和 HTTPS 地址会被拒绝。
+The `dsh plugin --profile <name> add <package>` form is provided by the DSH CLI and forwards installation to the selected profile.
 
-## 上游与许可证
+For a different GroupX loopback port, set `DSH_GROUPX_ORIGIN` before starting DSH:
 
-本地研究基于 [susyimes/GroupX](https://github.com/susyimes/GroupX) 提交 `a6e485f0e3ace6f59324db5fb06f032e3e199b87`。截至 2026-08-16，上游没有声明许可证，因此参考树只留在本机且不进入本项目 Git/npm 制品；本插件通过公开 REST 合同独立实现。
+```powershell
+$env:DSH_GROUPX_ORIGIN = 'http://127.0.0.1:5000'
+dsh web
+```
 
-路线图见 [ROADMAP.md](./ROADMAP.md)，产品与架构边界见 [docs/PRD.md](./docs/PRD.md) 和 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)。
+LAN, public, HTTPS, credential-bearing, and path-bearing origins are rejected.
 
+## Development
+
+```powershell
+pnpm check
+pnpm run pack:dsh
+pnpm run verify:dsh-offline
+```
+
+`verify:dsh-offline` creates an isolated temporary DSH Home, installs the packed plugin into a real DSH `0.1.0-rc.6` Web profile, checks the bridge and client module, then removes the temporary profile. It does not read or modify the user's DSH profile.
+
+## Project boundaries
+
+| Repository | Responsibility |
+|---|---|
+| [`susyimes/GroupX`](https://github.com/susyimes/GroupX) | Upstream local multi-Agent broker |
+| [`Harzva/GroupX`](https://github.com/Harzva/GroupX) | Harzva's upstream-tracking fork |
+| `Harzva/dsh-groupx` | Independent DSH bridge and native UI |
+| [`Harzva/harness-flow-hub`](https://github.com/Harzva/harness-flow-hub) | Discovery, compatibility, and future installation flows |
+
+The local protocol study used upstream commit `a6e485f0e3ace6f59324db5fb06f032e3e199b87`. At the time of the study, the upstream tree did not declare a license, so its reference copy is excluded from Git and npm artifacts. This repository contains an independent implementation against the documented REST contract.
+
+Architecture and product boundaries are documented in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PRD.md`](docs/PRD.md), and [`docs/REFERENCE.md`](docs/REFERENCE.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Harzva
